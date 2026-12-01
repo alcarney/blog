@@ -204,9 +204,10 @@ The complication being that it requires a native module... ::
 
 The easiest (for me) way around this was to build the module in a distrobox::
 
-  $ distrobox enter emacs-build   # Based on fedora:44
-  (emacs-build) $ dnf install enchant2-devel pkgconf-pkg-config
-  (emacs-build) $ cd ~/.emacs.d/elpa/jinx-2.11/
+  $ distrobox create -i fedora:45 --name emacs-build
+  $ distrobox enter emacs-build
+  (emacs-build) $ dnf install enchant2-devel gcc pkgconf-pkg-config
+  (emacs-build) $ cd ~/.emacs.d/elpa/jinx-<version>/
   (emacs-build) $ gcc -I. -O2 -Wall -Wextra -fPIC -shared -o jinx-mod.so jinx-mod.c $(pkg-config --cflags --libs enchant-2)
 
 Compilation
