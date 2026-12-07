@@ -13,7 +13,8 @@ reStructuredText in Emacs
    :in-file: init.el
 
    (use-package rst
-     :hook ((rst-mode . visual-wrap-prefix-mode))
+     :hook ((rst-mode . visual-line-mode)
+            (rst-mode . visual-wrap-prefix-mode))
      :bind (:map rst-mode-map
              ("C-c m" . alc-rst-mode-tmenu)))
 
