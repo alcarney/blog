@@ -1,0 +1,10 @@
+:title: Awdur
+:date: 2026-12-14
+:tags: python
+:identifier: 20261214T201243
+:signature: 12
+
+Awdur
+=====
+
+**awdur - (n.) author**
