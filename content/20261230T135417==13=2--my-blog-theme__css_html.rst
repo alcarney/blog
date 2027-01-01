@@ -1080,7 +1080,7 @@ Admonitions
 .. code-block:: css
    :name: file://blog/static/css/styles.css#admonition
 
-   div.admonition {
+   aside.admonition {
      margin: 1em 0;
      border: solid 1px var(--border-color);
      border-radius: 3px;

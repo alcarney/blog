@@ -19,40 +19,16 @@ Not because Sphinx is bad (quite the opposite!) rather I'm already `stretching` 
 
    from docutils import io
    from docutils.core import publish_programmatically
+   from docutils.parsers.rst.roles import register_canonical_role
 
    from blog.html import BlogHtmlWriter
+   from blog.roles import kbd_role
 
 Denote
 ------
 
 Dealing with denote style filenames is probably the main source of my problematic customisations for Sphinx.
 But overall I really like the experience and I want to keep it going - with a few tweaks.
-
-.. code:: python
-   :name: file://blog/blog/__init__.py#denote-filename
-
-   DENOTE_FILENAME = re.compile(
-       r"""
-       (?P<identifier>\d{8}T\d{6})
-       (==(?P<signature>[^-]+))?
-       --(?P<title>[^_]+)
-       (__(?P<tags>[^.]+))?
-       """,
-       re.VERBOSE,
-   )
-
-As before, rather than use the full denote filename in the url, files get mapped to ``notes/<identifier>``
-
-.. code:: python
-   :name: file://blog/blog/__init__.py#get-output-filename
-
-   def get_output_filename(outdir: pathlib.Path,file: pathlib.Path) -> pathlib.Path | None:
-       if (match := DENOTE_FILENAME.match(file.name)) is None:
-           print(f"Skipping non denote filename: {file.name!r}")
-           return None
-
-       return outdir / "notes" / match.group("identifier") / "index.html"
-
 
 - Dropping the ``blog`` keyword.
 
@@ -61,6 +37,8 @@ As before, rather than use the full denote filename in the url, files get mapped
 
 Theme
 -----
+
+
 
 Build Html
 ----------
@@ -79,6 +57,8 @@ Build Html
            'stylesheet_dirs': [str(args.output.resolve())],
            'stylesheet_path': 'static/css/styles.css',
        }
+
+       register_canonical_role('kbd', kbd_role)
 
        for file in content.glob("*.rst"):
            if (output := get_output_filename(args.output, file)) is None:

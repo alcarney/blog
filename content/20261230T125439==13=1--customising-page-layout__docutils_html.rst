@@ -13,6 +13,8 @@ Moving away from Sphinx means that we need to provide our own extras like sideba
 .. code:: python
    :name: file://blog/blog/html.py#imports
 
+   import contextlib
+   import functools
    import textwrap
    from urllib.parse import urlsplit
 
@@ -21,7 +23,6 @@ Moving away from Sphinx means that we need to provide our own extras like sideba
    from docutils.transforms import Transform
    from docutils.writers import DoctreeTranslator
    from docutils.writers.html5_polyglot import HTMLTranslator, Writer
-
 
 We can use a transform to automatically add document nodes for standard site elements
 
@@ -35,15 +36,27 @@ We can use a transform to automatically add document nodes for standard site ele
            self.document += nodes.header("", classes=["site"])
            self.document += nodes.footer("", classes=["site"])
 
-           try:
-               # Move the docinfo node to the sidebar.
-               docinfo = next(self.document.findall(condition=nodes.docinfo))
-               docinfo.parent.children.remove(docinfo)
-           except StopIteration:
-               docinfo = nodes.docinfo()
+           # Move the docinfo node to the sidebar.
+           docinfo = self.get_docinfo()
 
            self.document += nodes.sidebar("", docinfo, ids=["left-sidebar"])
            self.document += nodes.sidebar("", ids=["right-sidebar"])
+
+       def get_docinfo(self) -> nodes.docinfo:
+           docinfo = next(self.document.findall(condition=nodes.docinfo))
+           docinfo.parent.children.remove(docinfo)
+
+           for field in docinfo:
+               if not isinstance(field, nodes.field):
+                   continue
+
+               field_name = field[0].astext()
+               if field_name == 'title':
+                   docinfo.remove(field)
+                   self.document['title'] = field[1].astext()
+
+           return docinfo
+
 
 Partly because I'm a control freak and partly because I want to handle things slightly differently, I'm writing a custom html translator rather than customise one of the existing translators in docutils.
 
@@ -78,9 +91,9 @@ Partly because I'm a control freak and partly because I want to handle things sl
                f'<meta charset="{node.settings.output_encoding}" />',
                '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
                f'<meta name="generator" content="Docutils {docutils.__version__}: https://docutils.sourceforge.io/" />'
+               f'<title>{node.get("title", "") + " |"} alcarney.me</title>',
                '<link rel="stylesheet" href="/static/css/styles.css" type="text/css" />',
             ])
-
            self.main.append("<main>")
            self.main.append(self.open_tag(node, "article"))
            self.current = self.main
@@ -131,7 +144,11 @@ Partly because I'm a control freak and partly because I want to handle things sl
            self.current.append("</dl>")
 
        def visit_title(self, node: nodes.title):
-           self.current.append(self.open_tag(node, f"h{self.section_level}"))
+           if isinstance(node.parent, nodes.Admonition):
+               self.current.append(
+                  self.open_tag(node, 'p', '', CLASS='admonition-title'))
+           else:
+               self.current.append(self.open_tag(node, f"h{self.section_level}"))
 
        def depart_title(self, node: nodes.title):
            self.current.append(f"</h{self.section_level}>")
@@ -160,6 +177,18 @@ Partly because I'm a control freak and partly because I want to handle things sl
        depart_definition_list_item = depart_field
        depart_term = depart_field_name
        depart_definition = depart_field_body
+
+       def visit_date(self, node: nodes.date):
+           self.current.append("<dt>created</dt><dd>")
+
+       def depart_date(self, node: nodes.date):
+           self.current.append("</dd>")
+
+       def visit_admonition(self, node: nodes.admonition):
+           self.current.append(self.open_tag(node, "aside", classes=['admonition']))
+
+       def depart_admonition(self, node: nodes.admonition):
+           self.current.append("</aside>")
 
        def visit_block_quote(self, node: nodes.block_quote) -> None:
            self.current.append(self.open_tag(node, 'blockquote'))
@@ -292,10 +321,18 @@ Partly because I'm a control freak and partly because I want to handle things sl
            self.current.append("</sup>")
 
        def visit_inline(self, node: nodes.inline):
-           self.current.append(self.open_tag(node, "span", suffix=''))
+           tag = "span"
+           if 'kbd' in node['classes']:
+               tag = 'kbd'
+
+           self.current.append(self.open_tag(node, tag, suffix=''))
 
        def depart_inline(self, node: nodes.inline):
-           self.current.append("</span>")
+           tag = "span"
+           if 'kbd' in node['classes']:
+               tag = 'kbd'
+
+           self.current.append(f"</{tag}>")
 
        def visit_Text(self, node: nodes.Text):
            self.current.append(self.encode(node.astext()))

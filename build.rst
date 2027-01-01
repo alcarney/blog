@@ -12,6 +12,8 @@ Instead, it's here to provide the front-end to the build process.
 .. include:: content/20261229T120920==13--blogging-with-awdur__awdur_blogging_docutils.rst
 .. include:: content/20261230T125439==13=1--customising-page-layout__docutils_html.rst
 .. include:: content/20261230T135417==13=2--my-blog-theme__css_html.rst
+.. include:: content/20270101T140801==13=3--denote-integration__denote_docutils.rst
+.. include:: content/20270101T141040==13=4--custom-roles__docutils.rst
 
 .. code:: python
    :name: file://blog/main.py
